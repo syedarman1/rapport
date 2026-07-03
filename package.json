@@ -1,0 +1,19 @@
+{
+  "name": "rapport",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rapport — AI networking copilot (MCP server): relationship memory + authenticity enforcement",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/stdio.js",
+    "http": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.21.2",
+    "zod": "^4.4.3"
+  }
+}
