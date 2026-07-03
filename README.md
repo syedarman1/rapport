@@ -61,14 +61,28 @@ claude mcp add rapport -- node /Users/syedarman/Desktop/rapport/src/stdio.js
 | Quality | **`check_draft`** — the authenticity linter: bans canned networking phrases AND AI-tell vocabulary ("passionate about", "delve", "leverage"…); warns on cover-letter formality (em-dashes, semicolons, "Dear", "Best regards") |
 | Track | `log_interaction` · `record_outcome` · `schedule_followup` · `get_followups` · `stats` (reply rate per angle) |
 
-## HTTP mode (for hosting later)
+## Use it from Poke (hosted)
 
-```bash
-MCP_TOKEN=some-long-random-string npm run http   # /mcp + /api/health on :4600
-```
-Same hardening as its sibling project ShopTalk: token required via header
-(Bearer / X-API-Key / X-Rapport-Token), fail-closed to loopback when unset,
-constant-time compare, clean JSON errors. Local Claude should use stdio instead.
+Rapport's HTTP mode is built for this (same hardening as its sibling ShopTalk:
+header-only token auth, fail-closed to loopback, constant-time compare, clean
+JSON errors).
+
+1. Deploy this repo to Railway/Render/Fly (Dockerfile included).
+2. **Mount a persistent volume at `/data`** — the SQLite relationship DB lives
+   there; without a volume your memory is wiped on every redeploy.
+3. Set `MCP_TOKEN` to a long random string.
+4. Connect Poke:
+   ```bash
+   npx poke@latest mcp add https://<your-host>/mcp -n Rapport -k <MCP_TOKEN>
+   ```
+5. Text Poke: *"add this person to rapport: <paste their profile>"*.
+
+**One-DB rule:** the hosted DB and your local stdio DB are *separate memories*.
+If Poke is your primary way in, treat the hosted DB as the real one and do the
+one-time setup (voice samples, profile, CSV import) through Poke — or run
+locally only. Don't split your memory across both.
+
+Local HTTP for testing: `MCP_TOKEN=x npm run http` (`/mcp` + `/api/health` on :4600).
 
 ## Tests
 
