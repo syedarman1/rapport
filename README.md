@@ -1,5 +1,7 @@
 # Rapport
 
+![CI](https://github.com/syedarman1/rapport/actions/workflows/ci.yml/badge.svg)
+
 **An AI networking copilot: relationship memory + outreach quality enforcement, as an MCP server.**
 
 Rapport turns an AI client (Claude Desktop, Claude Code — later Poke) into a
@@ -30,7 +32,7 @@ npm test          # 28 tests
 
 **Claude Code:**
 ```bash
-claude mcp add rapport -- node /Users/syedarman/Desktop/rapport/src/stdio.js
+claude mcp add rapport -- node /path/to/rapport/src/stdio.js
 ```
 
 **Claude Desktop** — add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
@@ -39,7 +41,7 @@ claude mcp add rapport -- node /Users/syedarman/Desktop/rapport/src/stdio.js
   "mcpServers": {
     "rapport": {
       "command": "node",
-      "args": ["/Users/syedarman/Desktop/rapport/src/stdio.js"]
+      "args": ["/path/to/rapport/src/stdio.js"]
     }
   }
 }
