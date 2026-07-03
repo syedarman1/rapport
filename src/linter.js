@@ -26,6 +26,16 @@ export const BANNED_PHRASES = [
   "guru",
   "value-add",
   "in today's fast-paced",
+  // AI-tell vocabulary — words normal people don't type in a DM
+  "passionate about",
+  "furthermore",
+  "moreover",
+  "delve",
+  "utilize",
+  "leverage",
+  "i would be honored",
+  "align with your",
+  "excited about the opportunity",
 ];
 
 export function lintDraft(text) {
@@ -79,6 +89,37 @@ export function lintDraft(text) {
       rule: "generic-opener",
       match: "Hi <name>, I wanted to…",
       hint: "Open with something specific to them, not with your intent.",
+    });
+  }
+
+  // Stiff-formality tells — real people don't DM like a cover letter.
+  if (str.includes("—")) {
+    violations.push({
+      level: "warn",
+      rule: "em-dash",
+      match: "—",
+      hint: "Em-dashes read as AI/edited prose in a DM — use a comma or a period.",
+    });
+  }
+  if (str.includes(";")) {
+    violations.push({
+      level: "warn",
+      rule: "semicolon",
+      match: ";",
+      hint: "Nobody uses semicolons in messages — split the sentence.",
+    });
+  }
+  const stiff = [];
+  if (/^dear\s/i.test(str.trim())) stiff.push("Dear …");
+  for (const closer of ["best regards", "warm regards", "kind regards", "sincerely"]) {
+    if (lower.includes(closer)) stiff.push(closer);
+  }
+  for (const match of stiff) {
+    violations.push({
+      level: "warn",
+      rule: "stiff-formality",
+      match,
+      hint: "Cover-letter formality — a first-name hey/thanks reads far more human.",
     });
   }
 

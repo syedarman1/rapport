@@ -2,12 +2,33 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lintDraft, BANNED_PHRASES } from "../src/linter.js";
 
-test("a thoughtful, specific message passes", () => {
+test("a thoughtful, specific message passes with zero violations", () => {
   const r = lintDraft(
-    "Hey Maya — your PyCon talk on flaky test quarantine changed how I structure my CI at my campus job. Curious whether the quarantine list ever got gamed by teams? I'm a CS junior building similar tooling."
+    "hey Maya, your PyCon talk on flaky test quarantine changed how I set up CI at my campus job. did the quarantine list ever get gamed by teams? I'm a CS junior building similar tooling and hit exactly that."
   );
   assert.equal(r.pass, true);
-  assert.deepEqual(r.violations.filter(v => v.level === "error"), []);
+  assert.deepEqual(r.violations, []);
+});
+
+test("AI-tell vocabulary is an error (passionate/delve/leverage/utilize/furthermore)", () => {
+  for (const bad of [
+    "I'm passionate about distributed systems.",
+    "Let me delve into your post.",
+    "I want to leverage my coursework.",
+    "We could utilize this approach.",
+    "Furthermore, your architecture is neat.",
+  ]) {
+    const r = lintDraft(bad);
+    assert.equal(r.pass, false, `should fail: ${bad}`);
+  }
+});
+
+test("stiff-formality markers are warnings (em-dash, semicolon, Dear, Best regards)", () => {
+  const r = lintDraft("Dear Maya — your talk was useful; thanks. Best regards, Sam");
+  assert.equal(r.violations.filter(v => v.level === "warn").length >= 3, true);
+  assert.ok(r.violations.some(v => v.rule === "em-dash"));
+  assert.ok(r.violations.some(v => v.rule === "semicolon"));
+  assert.ok(r.violations.some(v => v.rule === "stiff-formality"));
 });
 
 test("every banned phrase is an error, case-insensitively", () => {

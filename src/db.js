@@ -49,6 +49,12 @@ CREATE TABLE IF NOT EXISTS my_profile (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS voice_samples (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  text TEXT NOT NULL,
+  context TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
 `;
 
 export function openDb(path = process.env.RAPPORT_DB || "./data/rapport.db") {
@@ -121,7 +127,19 @@ export function getDossier(db, ref) {
     interactions: db.prepare("SELECT * FROM interactions WHERE person_id = ? ORDER BY happened_at").all(person.id),
     followups: db.prepare("SELECT * FROM followups WHERE person_id = ? AND status = 'open' ORDER BY due_date").all(person.id),
     my_profile: getMyProfile(db),
+    voice_samples: getVoiceSamples(db),
   };
+}
+
+/** Real messages the user has written — the ground truth for imitating their voice. */
+export function addVoiceSample(db, text, context = null) {
+  if (!text) throw new Error("addVoiceSample: `text` is required.");
+  const info = db.prepare("INSERT INTO voice_samples (text, context) VALUES (?, ?)").run(text, context);
+  return Number(info.lastInsertRowid);
+}
+
+export function getVoiceSamples(db) {
+  return db.prepare("SELECT * FROM voice_samples ORDER BY id DESC").all();
 }
 
 export function searchPeople(db, { query, company, tag, never_contacted, dormant_days, limit = 20 } = {}) {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   openDb, addPerson, upsertPersonByUrl, resolvePerson, addFacts, getDossier,
   searchPeople, setMyProfile, getMyProfile, logInteraction, recordOutcome,
-  scheduleFollowup, getFollowups, stats,
+  scheduleFollowup, getFollowups, stats, addVoiceSample, getVoiceSamples,
 } from "../src/db.js";
 
 const fresh = () => openDb(":memory:");
@@ -96,6 +96,17 @@ test("followups: due filter and joined names", () => {
   assert.equal(due.length, 1);
   assert.equal(due[0].name, "Grace");
   assert.equal(due[0].reason, "soon");
+});
+
+test("voice samples: add, list newest-first, and appear in dossiers", () => {
+  const db = fresh();
+  addVoiceSample(db, "yo did u see the new grad postings at stripe lol", "text to friend");
+  addVoiceSample(db, "hey! quick q about ur talk", null);
+  const samples = getVoiceSamples(db);
+  assert.equal(samples.length, 2);
+  assert.equal(samples[0].text, "hey! quick q about ur talk");
+  const p = addPerson(db, { name: "Grace" });
+  assert.equal(getDossier(db, p.id).voice_samples.length, 2);
 });
 
 test("stats: reply rate and per-angle breakdown", () => {

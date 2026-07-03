@@ -7,7 +7,7 @@ import { parseConnectionsCsv } from "./csv.js";
 import {
   addPerson, upsertPersonByUrl, resolvePerson, addFacts, getDossier,
   searchPeople, setMyProfile, getMyProfile, logInteraction, recordOutcome,
-  scheduleFollowup, getFollowups, stats,
+  scheduleFollowup, getFollowups, stats, addVoiceSample, getVoiceSamples,
 } from "./db.js";
 
 const text = (value) => ({
@@ -23,22 +23,30 @@ export function createMcpServer({ db }) {
     {
       instructions:
         "Rapport is a networking copilot: relationship memory + outreach quality " +
-        "enforcement. Workflow: (1) get_my_profile so you know the user's story; " +
+        "enforcement. THE VOICE RULE COMES FIRST: drafts must sound like THE USER " +
+        "on their phone, not like an assistant. Call get_voice before drafting and " +
+        "imitate the samples' rhythm, greeting style, capitalization, slang, and " +
+        "sentence length. Recruiters and engineers skim hundreds of identical " +
+        "polished messages a week — write like a busy student texting a smart " +
+        "friend: contractions, plain words, short sentences, at most one idea plus " +
+        "one question. If the samples are lowercase and casual, BE lowercase and " +
+        "casual. When unsure, cut words. Workflow: (1) get_my_profile + get_voice; " +
         "(2) for a new prospect, add_person with what the user pasted, then enrich " +
         "from PUBLIC sources (their GitHub, personal site, talks, posts) and save " +
         "every finding via add_facts with source URLs; (3) before drafting, call " +
         "get_dossier and think: why this person, why would they reply, what shared " +
         "context exists, what value can the user offer, which angle is least " +
-        "transactional — rank 2-3 angles; (4) draft in a natural human voice and " +
-        "ALWAYS run check_draft — if it fails or warns, rewrite until clean; apply " +
-        "the test: 'would they believe a thoughtful human wrote this specifically " +
-        "for them?'; vary tone, structure, and length between messages — no two " +
-        "alike; ten exceptional messages beat a hundred average ones; (5) Rapport " +
-        "NEVER sends anything — the user sends manually; after they confirm, " +
-        "log_interaction (status sent, with the angle) and schedule_followup; " +
-        "record_outcome when they hear back. Use get_followups for 'who's due " +
-        "today', search_people with dormant_days to revive old ties, and stats to " +
-        "see which angles actually get replies. Never scrape or automate LinkedIn.",
+        "transactional — rank 2-3 angles; (4) draft IN THE USER'S VOICE and ALWAYS " +
+        "run check_draft — if it fails or warns, rewrite until clean; then apply " +
+        "two tests: 'would they believe a thoughtful human wrote this specifically " +
+        "for them?' and 'would the user's friends believe the user typed this?'; " +
+        "vary tone, structure, and length between messages — no two alike; ten " +
+        "exceptional messages beat a hundred average ones; (5) Rapport NEVER sends " +
+        "anything — the user sends manually; after they confirm, log_interaction " +
+        "(status sent, with the angle) and schedule_followup; record_outcome when " +
+        "they hear back. Use get_followups for 'who's due today', search_people " +
+        "with dormant_days to revive old ties, and stats to see which angles get " +
+        "replies. Never scrape or automate LinkedIn.",
     }
   );
 
@@ -57,6 +65,27 @@ export function createMcpServer({ db }) {
     inputSchema: {},
   }, async () => {
     try { return text(getMyProfile(db)); }
+    catch (err) { return errorText(err.message); }
+  });
+
+  server.registerTool("add_voice_sample", {
+    title: "Add Voice Sample",
+    description: "Save a REAL message the user has written (a text, a DM that got a reply, an email). These are the ground truth for imitating the user's voice — collect 5-10 early.",
+    inputSchema: {
+      text: z.string().describe("The user's actual message, verbatim — typos and all."),
+      context: z.string().optional().describe("Where it's from, e.g. 'text to friend', 'DM that got a reply'"),
+    },
+  }, async ({ text: sample, context }) => {
+    try { return text({ id: addVoiceSample(db, sample, context ?? null), saved: true }); }
+    catch (err) { return errorText(err.message); }
+  });
+
+  server.registerTool("get_voice", {
+    title: "Get Voice Samples",
+    description: "The user's real writing samples. READ BEFORE EVERY DRAFT and imitate: rhythm, greeting style, capitalization, slang, sentence length. Drafts must pass 'would the user's friends believe they typed this?'.",
+    inputSchema: {},
+  }, async () => {
+    try { return text(getVoiceSamples(db)); }
     catch (err) { return errorText(err.message); }
   });
 
